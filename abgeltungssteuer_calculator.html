@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abgeltungssteuer Calculator</title>
+<style>
+  :root{--good:#16a34a;--warn:#d97706;--bad:#dc2626;--ink:#1e293b;--bg:#f8fafc;--accent:#0f172a;}
+  *{box-sizing:border-box;}
+  body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:var(--bg);
+       color:var(--ink);line-height:1.5;}
+  header{background:var(--accent);color:#fff;padding:26px 20px;position:relative;}
+  header h1{margin:0 0 4px;font-size:1.4rem;}
+  header p{margin:0;opacity:.7;font-size:.85rem;}
+  .lang{position:absolute;top:18px;right:18px;display:flex;gap:4px;background:#1e293b;
+        border-radius:8px;padding:3px;}
+  .lang button{background:transparent;color:#94a3b8;border:none;padding:5px 10px;
+        border-radius:6px;cursor:pointer;font-size:.8rem;font-weight:600;font-family:inherit;}
+  .lang button.active{background:#3b82f6;color:#fff;}
+  .wrap{max-width:720px;margin:0 auto;padding:20px;}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;
+        margin-bottom:20px;box-shadow:0 1px 3px #0001;}
+  h2{margin:0 0 16px;font-size:1.1rem;}
+  .opts{display:flex;flex-wrap:wrap;gap:18px;align-items:center;}
+  .opt{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:#64748b;}
+  select,input[type=number]{padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;
+        font-size:.95rem;font-family:inherit;}
+  input[type=number]{width:130px;text-align:right;}
+  table{width:100%;border-collapse:collapse;margin-top:6px;}
+  th,td{padding:9px 8px;text-align:right;border-bottom:1px solid #f1f5f9;font-size:.9rem;}
+  th{color:#64748b;font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;}
+  th:first-child,td:first-child{text-align:left;}
+  .acc-name{border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;font-size:.9rem;
+        font-family:inherit;width:140px;}
+  button{cursor:pointer;border:none;border-radius:8px;padding:9px 14px;font-size:.88rem;
+        font-weight:600;font-family:inherit;}
+  .btn-add{background:#e2e8f0;color:#334155;margin-top:10px;}
+  .btn-del{background:transparent;color:#cbd5e1;font-size:1.1rem;padding:4px 8px;}
+  .btn-del:hover{color:var(--bad);}
+  .result{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px;}
+  .rbox{padding:16px;border-radius:12px;border:1px solid #e2e8f0;}
+  .rbox.opt{background:#f0fdf4;border-color:#bbf7d0;}
+  .rbox.cur{background:#fff7ed;border-color:#fed7aa;}
+  .rbox .lbl{font-size:.78rem;color:#64748b;text-transform:uppercase;letter-spacing:.03em;}
+  .rbox .big{font-size:1.6rem;font-weight:700;margin:4px 0;font-variant-numeric:tabular-nums;}
+  .save{background:#0f172a;color:#fff;padding:16px;border-radius:12px;margin-top:14px;
+        display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .save .amt{font-size:1.5rem;font-weight:700;white-space:nowrap;}
+  .reco{margin-top:16px;}
+  .reco h3{font-size:.95rem;margin:0 0 8px;}
+  .pill{display:inline-block;background:#dbeafe;color:#1e40af;border-radius:8px;
+        padding:4px 10px;margin:3px 4px 3px 0;font-size:.85rem;font-weight:600;}
+  .warn-box{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:10px;
+        padding:12px 14px;margin-top:12px;font-size:.85rem;display:none;}
+  .warn-box.show{display:block;}
+  .ok-box{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:10px;
+        padding:12px 14px;margin-top:12px;font-size:.85rem;}
+  .rate-info{font-size:.8rem;color:#64748b;margin-top:10px;}
+  .disc{font-size:.75rem;color:#94a3b8;margin-top:18px;padding:14px;background:#fff7ed;
+        border:1px solid #fed7aa;border-radius:10px;}
+  .muted{color:#94a3b8;font-size:.8rem;}
+</style></head>
+<body>
+<header>
+  <div class="lang">
+    <button data-lang="en" class="active" onclick="setLang('en')">EN</button>
+    <button data-lang="es" onclick="setLang('es')">ES</button>
+    <button data-lang="de" onclick="setLang('de')">DE</button>
+  </div>
+  <h1 data-i="title">Abgeltungssteuer Calculator</h1>
+  <p data-i="subtitle">Capital gains tax + optimal allocation of the Sparerpauschbetrag</p>
+</header>
+<div class="wrap">
+
+  <div class="card">
+    <h2 data-i="settings">Settings</h2>
+    <div class="opts">
+      <label class="opt"><span data-i="allowanceLabel">Sparerpauschbetrag</span>
+        <select id="allowance">
+          <option value="1000" data-i="single">1,000 € (single)</option>
+          <option value="2000" data-i="married">2,000 € (married, joint)</option>
+        </select>
+      </label>
+      <label class="opt"><span data-i="churchLabel">Church tax</span>
+        <select id="church">
+          <option value="0" data-i="noChurch">No church tax</option>
+          <option value="0.09" data-i="church9">Yes - 9% (most Länder)</option>
+          <option value="0.08" data-i="church8">Yes - 8% (Bavaria & Bad.-Würt.)</option>
+        </select>
+      </label>
+    </div>
+    <div class="rate-info" id="rateInfo"></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="accounts">Your accounts</h2>
+    <p class="muted" data-i="accountsHelp">For each bank, enter the capital income expected or
+       already realised this year (dividends + interest + realised gains) and, if you have it,
+       the Freistellungsauftrag you assigned to it.</p>
+    <table>
+      <thead><tr>
+        <th data-i="thBank">Bank</th>
+        <th data-i="thIncome">Capital income this year (€)</th>
+        <th data-i="thCurrent">Current Freistellungsauftrag (€)</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button class="btn-add" onclick="addRow()" data-i="addBank">+ Add bank</button>
+  </div>
+
+  <div class="card">
+    <h2 data-i="result">Result</h2>
+    <div class="result">
+      <div class="rbox cur">
+        <div class="lbl" data-i="withCurrent">With your current allocation</div>
+        <div class="big" id="taxCurrent">– €</div>
+        <div class="muted" id="baseCurrent"></div>
+      </div>
+      <div class="rbox opt">
+        <div class="lbl" data-i="withOptimal">With the optimal allocation</div>
+        <div class="big" id="taxOptimal">– €</div>
+        <div class="muted" id="baseOptimal"></div>
+      </div>
+    </div>
+    <div class="save">
+      <span data-i="savings">Savings by optimising the allocation</span>
+      <span class="amt" id="savingsVal">– €</span>
+    </div>
+
+    <div class="reco">
+      <h3 data-i="recoTitle">Recommended Freistellungsauftrag allocation</h3>
+      <div id="recoPills"></div>
+    </div>
+
+    <div class="warn-box" id="warnBox"></div>
+    <div class="ok-box" id="okBox"></div>
+  </div>
+
+  <div class="disc" id="disclaimer"></div>
+</div>
+
+<script>
+const BASE = 0.25, SOLI = 0.055;
+
+// ---------------- i18n ----------------
+const I18N = {
+  en: {
+    title:"Abgeltungssteuer Calculator",
+    subtitle:"Capital gains tax + optimal allocation of the Sparerpauschbetrag",
+    settings:"Settings", allowanceLabel:"Sparerpauschbetrag", churchLabel:"Church tax",
+    single:"1,000 € (single)", married:"2,000 € (married, joint)",
+    noChurch:"No church tax", church9:"Yes - 9% (most Länder)", church8:"Yes - 8% (Bavaria & Bad.-Würt.)",
+    accounts:"Your accounts",
+    accountsHelp:"For each bank, enter the capital income expected or already realised this year (dividends + interest + realised gains) and, if you have it, the Freistellungsauftrag you assigned to it.",
+    thBank:"Bank", thIncome:"Capital income this year (€)", thCurrent:"Current Freistellungsauftrag (€)",
+    addBank:"+ Add bank", result:"Result",
+    withCurrent:"With your current allocation", withOptimal:"With the optimal allocation",
+    savings:"Savings by optimising the allocation",
+    recoTitle:"Recommended Freistellungsauftrag allocation",
+    bankPlaceholder:"Bank",
+    rateInfo:(r,k)=>`Effective rate applied: <b>${r}%</b> ${k>0?'(includes Soli and deductible church tax)':'(25% + 5.5% Soli)'}`,
+    baseLabel:"Taxable base: ",
+    wExceeds:(tc,al)=>`Your total Freistellungsauftrag (${tc}) exceeds your Sparerpauschbetrag of ${al}. You cannot assign more exemption than you have; adjust the amounts.`,
+    wUnused:(inc,al,free)=>`Your total income (${inc}) is below your exemption (${al}). You pay no tax, but you are leaving <b>${free}</b> of exemption unused this year.`,
+    wWasted:(w)=>`With your current allocation you are wasting <b>${w}</b> of exemption on banks where the Freistellungsauftrag exceeds that bank's income. Reassign it per the recommended allocation above.`,
+    okSave:(s)=>`By reassigning your Freistellungsauftrag to the recommended allocation you would save <b>${s}</b> in withholding this year.`,
+    okOptimal:"Your current allocation is already optimal. Nothing to improve.",
+    addPlaceholder:"Add a bank",
+    disc:"<b>Disclaimer:</b> I am not a tax advisor. Rough calculation using the general 2025/2026 rules (Abgeltungssteuer 25% + Soli 5.5% + optional, deductible church tax). It does not cover special cases: Vorabpauschale on accumulating funds, 30% Teilfreistellung on equity ETFs, loss offsetting (Verlustverrechnungstöpfe), non-residents, etc. For your actual return (Anlage KAP), consult a Steuerberater."
+  },
+  es: {
+    title:"Calculadora Abgeltungssteuer",
+    subtitle:"Impuesto sobre rendimientos del capital + reparto óptimo del Sparerpauschbetrag",
+    settings:"Ajustes", allowanceLabel:"Sparerpauschbetrag", churchLabel:"Impuesto de iglesia",
+    single:"1.000 € (individual)", married:"2.000 € (casados, conjunta)",
+    noChurch:"No pago iglesia", church9:"Sí - 9% (mayoría de Länder)", church8:"Sí - 8% (Baviera y Bad.-Würt.)",
+    accounts:"Tus cuentas",
+    accountsHelp:"Mete por cada banco el rendimiento del capital esperado o ya realizado del año (dividendos + intereses + plusvalías al vender) y, si lo tienes, el Freistellungsauftrag que le has asignado.",
+    thBank:"Banco", thIncome:"Rendimiento del año (€)", thCurrent:"Freistellungsauftrag actual (€)",
+    addBank:"+ Añadir banco", result:"Resultado",
+    withCurrent:"Con tu reparto actual", withOptimal:"Con el reparto óptimo",
+    savings:"Ahorro optimizando el reparto",
+    recoTitle:"Reparto recomendado del Freistellungsauftrag",
+    bankPlaceholder:"Banco",
+    rateInfo:(r,k)=>`Tipo efectivo aplicado: <b>${r}%</b> ${k>0?'(incluye Soli y Kirchensteuer deducible)':'(25% + Soli 5,5%)'}`,
+    baseLabel:"Base imponible: ",
+    wExceeds:(tc,al)=>`Tu Freistellungsauftrag total (${tc}) supera tu Sparerpauschbetrag de ${al}. No puedes asignar más exención de la que tienes; ajusta los importes.`,
+    wUnused:(inc,al,free)=>`Tu rendimiento total (${inc}) es menor que tu exención (${al}). No pagas impuesto, pero estás dejando <b>${free}</b> de exención sin usar este año.`,
+    wWasted:(w)=>`Con tu reparto actual estás desperdiciando <b>${w}</b> de exención en bancos donde el Freistellungsauftrag supera el rendimiento de ese banco. Reasígnalo según el reparto recomendado de arriba.`,
+    okSave:(s)=>`Reasignando tu Freistellungsauftrag al reparto recomendado ahorrarías <b>${s}</b> en retención este año.`,
+    okOptimal:"Tu reparto actual ya es óptimo. Nada que mejorar.",
+    addPlaceholder:"Añade un banco",
+    disc:"<b>Aviso:</b> no soy asesor fiscal. Cálculo orientativo con las reglas generales 2025/2026 (Abgeltungssteuer 25% + Soli 5,5% + Kirchensteuer opcional, deducible). No cubre casos especiales: Vorabpauschale de fondos acumulativos, Teilfreistellung del 30% en ETF de acciones, compensación de pérdidas (Verlustverrechnungstöpfe), no residentes, etc. Para tu declaración real (Anlage KAP) consulta a un Steuerberater."
+  },
+  de: {
+    title:"Abgeltungssteuer-Rechner",
+    subtitle:"Kapitalertragsteuer + optimale Aufteilung des Sparerpauschbetrags",
+    settings:"Einstellungen", allowanceLabel:"Sparerpauschbetrag", churchLabel:"Kirchensteuer",
+    single:"1.000 € (Einzelperson)", married:"2.000 € (verheiratet, zusammen)",
+    noChurch:"Keine Kirchensteuer", church9:"Ja - 9% (die meisten Länder)", church8:"Ja - 8% (Bayern & Bad.-Würt.)",
+    accounts:"Ihre Konten",
+    accountsHelp:"Geben Sie pro Bank die in diesem Jahr erwarteten oder bereits realisierten Kapitalerträge ein (Dividenden + Zinsen + realisierte Gewinne) und, falls vorhanden, den zugewiesenen Freistellungsauftrag.",
+    thBank:"Bank", thIncome:"Kapitalerträge dieses Jahr (€)", thCurrent:"Aktueller Freistellungsauftrag (€)",
+    addBank:"+ Bank hinzufügen", result:"Ergebnis",
+    withCurrent:"Mit Ihrer aktuellen Aufteilung", withOptimal:"Mit der optimalen Aufteilung",
+    savings:"Ersparnis durch Optimierung der Aufteilung",
+    recoTitle:"Empfohlene Aufteilung des Freistellungsauftrags",
+    bankPlaceholder:"Bank",
+    rateInfo:(r,k)=>`Effektiver Satz: <b>${r}%</b> ${k>0?'(inkl. Soli und abzugsfähiger Kirchensteuer)':'(25% + 5,5% Soli)'}`,
+    baseLabel:"Bemessungsgrundlage: ",
+    wExceeds:(tc,al)=>`Ihr gesamter Freistellungsauftrag (${tc}) übersteigt Ihren Sparerpauschbetrag von ${al}. Sie können nicht mehr Freistellung zuweisen als vorhanden; passen Sie die Beträge an.`,
+    wUnused:(inc,al,free)=>`Ihre Gesamterträge (${inc}) liegen unter Ihrem Freibetrag (${al}). Sie zahlen keine Steuer, lassen aber <b>${free}</b> Freibetrag dieses Jahr ungenutzt.`,
+    wWasted:(w)=>`Mit Ihrer aktuellen Aufteilung verschenken Sie <b>${w}</b> Freibetrag bei Banken, deren Freistellungsauftrag die dortigen Erträge übersteigt. Verteilen Sie ihn gemäß der Empfehlung oben neu.`,
+    okSave:(s)=>`Durch Umverteilung Ihres Freistellungsauftrags gemäß Empfehlung würden Sie dieses Jahr <b>${s}</b> an Quellensteuer sparen.`,
+    okOptimal:"Ihre aktuelle Aufteilung ist bereits optimal. Nichts zu verbessern.",
+    addPlaceholder:"Bank hinzufügen",
+    disc:"<b>Hinweis:</b> Ich bin kein Steuerberater. Grobe Berechnung nach den allgemeinen Regeln 2025/2026 (Abgeltungssteuer 25% + Soli 5,5% + optionale, abzugsfähige Kirchensteuer). Sonderfälle werden nicht abgedeckt: Vorabpauschale bei thesaurierenden Fonds, 30% Teilfreistellung bei Aktien-ETFs, Verlustverrechnungstöpfe, beschränkt Steuerpflichtige usw. Für Ihre tatsächliche Erklärung (Anlage KAP) wenden Sie sich an einen Steuerberater."
+  }
+};
+
+let LANG = 'en';
+function t(key){ return I18N[LANG][key]; }
+
+const LOCALE = {en:'en-US', es:'de-DE', de:'de-DE'};
+function eur(x){
+  return x.toLocaleString(LOCALE[LANG],{minimumFractionDigits:2,maximumFractionDigits:2}) + ' €';
+}
+
+function setLang(l){
+  LANG = l;
+  document.documentElement.lang = l;
+  document.querySelectorAll('.lang button').forEach(b=>
+    b.classList.toggle('active', b.dataset.lang===l));
+  // textos estaticos con data-i
+  document.querySelectorAll('[data-i]').forEach(el=>{
+    const k = el.getAttribute('data-i');
+    if(I18N[l][k] && typeof I18N[l][k]==='string') el.innerHTML = I18N[l][k];
+  });
+  document.getElementById('disclaimer').innerHTML = t('disc');
+  // placeholders de los inputs de banco
+  document.querySelectorAll('.acc-name').forEach(inp=>inp.placeholder = t('bankPlaceholder'));
+  calc();
+}
+
+// ---------------- logica ----------------
+function effectiveRate(k){
+  const estFactor = BASE / (1 + BASE*k);
+  return estFactor * (1 + k + SOLI);
+}
+
+let rowId = 0;
+function addRow(name='', income='', current=''){
+  const id = rowId++;
+  const tr = document.createElement('tr');
+  tr.id = 'row'+id;
+  tr.innerHTML = `
+    <td><input class="acc-name" value="${name}" placeholder="${t('bankPlaceholder')}" oninput="calc()"></td>
+    <td><input type="number" min="0" step="0.01" value="${income}" placeholder="0" oninput="calc()"></td>
+    <td><input type="number" min="0" step="0.01" value="${current}" placeholder="0" oninput="calc()"></td>
+    <td><button class="btn-del" onclick="delRow(${id})">×</button></td>`;
+  document.getElementById('rows').appendChild(tr);
+  calc();
+}
+function delRow(id){ const r=document.getElementById('row'+id); if(r) r.remove(); calc(); }
+
+function getAccounts(){
+  const accs = [];
+  document.querySelectorAll('#rows tr').forEach(tr=>{
+    const inp = tr.querySelectorAll('input');
+    accs.push({
+      name: inp[0].value || t('bankPlaceholder'),
+      income: parseFloat(inp[1].value)||0,
+      current: parseFloat(inp[2].value)||0,
+    });
+  });
+  return accs;
+}
+
+function optimalAllocation(accs, allowance){
+  const order = accs.map((a,i)=>({i, income:a.income})).sort((x,y)=>y.income-x.income);
+  const alloc = new Array(accs.length).fill(0);
+  let rem = allowance;
+  for(const o of order){
+    const give = Math.min(o.income, rem);
+    alloc[o.i] = give; rem -= give;
+    if(rem<=0) break;
+  }
+  return {alloc, unused: rem};
+}
+
+function taxFor(accs, alloc, rate){
+  let base = 0;
+  accs.forEach((a,i)=>{ base += Math.max(0, a.income - (alloc[i]||0)); });
+  return {tax: base*rate, base};
+}
+
+function calc(){
+  const allowance = parseFloat(document.getElementById('allowance').value);
+  const k = parseFloat(document.getElementById('church').value);
+  const rate = effectiveRate(k);
+  document.getElementById('rateInfo').innerHTML =
+    t('rateInfo')((rate*100).toLocaleString(LOCALE[LANG],{minimumFractionDigits:3,maximumFractionDigits:3}), k);
+
+  const accs = getAccounts();
+  const totalIncome = accs.reduce((s,a)=>s+a.income,0);
+  const totalCurrent = accs.reduce((s,a)=>s+a.current,0);
+
+  const cur = taxFor(accs, accs.map(a=>a.current), rate);
+  const opt = optimalAllocation(accs, allowance);
+  const optTax = taxFor(accs, opt.alloc, rate);
+
+  document.getElementById('taxCurrent').textContent = eur(cur.tax);
+  document.getElementById('baseCurrent').textContent = t('baseLabel')+eur(cur.base);
+  document.getElementById('taxOptimal').textContent = eur(optTax.tax);
+  document.getElementById('baseOptimal').textContent = t('baseLabel')+eur(optTax.base);
+
+  const savings = Math.max(0, cur.tax - optTax.tax);
+  document.getElementById('savingsVal').textContent = eur(savings);
+
+  const pills = accs.map((a,i)=>
+    `<span class="pill">${a.name}: ${eur(opt.alloc[i]||0)}</span>`).join('');
+  document.getElementById('recoPills').innerHTML = pills || `<span class="muted">${t('addPlaceholder')}</span>`;
+
+  const warn = document.getElementById('warnBox');
+  const ok = document.getElementById('okBox');
+  let msgs = [];
+
+  if(totalCurrent > allowance){
+    msgs.push(t('wExceeds')(eur(totalCurrent), eur(allowance)));
+  }
+  if(totalIncome < allowance){
+    msgs.push(t('wUnused')(eur(totalIncome), eur(allowance), eur(allowance-totalIncome)));
+  }
+  let wastedCurrent = 0;
+  accs.forEach(a=>{ if(a.current > a.income) wastedCurrent += (a.current - a.income); });
+  if(wastedCurrent > 0.005){
+    msgs.push(t('wWasted')(eur(wastedCurrent)));
+  }
+
+  if(msgs.length){ warn.innerHTML = msgs.join('<br><br>'); warn.classList.add('show'); }
+  else { warn.classList.remove('show'); }
+
+  if(savings > 0.005){ ok.innerHTML = t('okSave')(eur(savings)); ok.style.display='block'; }
+  else if(totalIncome>0 && totalCurrent>0){ ok.innerHTML = t('okOptimal'); ok.style.display='block'; }
+  else { ok.style.display='none'; }
+}
+
+['church','allowance'].forEach(id=>document.getElementById(id).addEventListener('change',calc));
+addRow('Trade Republic', '', '');
+addRow('Commerzbank', '', '');
+setLang('en');
+</script>
+</body></html>

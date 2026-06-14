@@ -1,6 +1,7 @@
-# Salidas generadas
-*.html
-!ejemplo_*.html
+# Reportes generados por el script (salidas, no fuente)
+risk_report.html
+reporte_*.html
+informe*.html
 
 # Secretos
 .env

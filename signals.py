@@ -1,14 +1,17 @@
-"""Genera 'senales a favor' y 'senales en contra' OBJETIVAS a partir de los datos.
+"""Genera senales OBJETIVAS a favor/en contra como DATOS ESTRUCTURADOS
+(codigo + parametros), para que el reporte HTML las traduzca a EN/ES/DE.
 
-IMPORTANTE: esto NO es una recomendacion de compra/venta. Son observaciones
-factuales (valoracion, momentum, consenso, riesgo) para que el usuario decida.
-Cada senal dice que dato la dispara, sin emitir veredicto.
+IMPORTANTE: no es recomendacion de compra/venta; son observaciones factuales.
+Cada senal: {"side": "favor"|"contra"|"neutral", "code": str, "params": {...}}
 """
 from __future__ import annotations
 
 
-def build_signals(metrics, fund: dict) -> tuple[list[str], list[str], list[str]]:
-    favor, contra, neutral = [], [], []
+def build_signals(metrics, fund: dict) -> list[dict]:
+    out = []
+
+    def add(side, code, **params):
+        out.append({"side": side, "code": code, "params": params})
 
     pe_t = fund.get("trailing_pe")
     pe_f = fund.get("forward_pe")
@@ -18,50 +21,50 @@ def build_signals(metrics, fund: dict) -> tuple[list[str], list[str], list[str]]
     rec = fund.get("recommendation")
     n_an = fund.get("num_analysts")
 
-    # --- Valoracion ---
+    # Valoracion
     if pe_f and pe_f < 15:
-        favor.append(f"PER futuro contenido ({pe_f:.1f}): el mercado paga poco por beneficio esperado.")
+        add("favor", "fwd_pe_low", pe=round(pe_f, 1))
     if pe_t and pe_f and pe_f < pe_t * 0.9:
-        favor.append(f"Se espera mejora de beneficios (PER baja de {pe_t:.1f} a {pe_f:.1f}).")
+        add("favor", "earnings_improve", pe_t=round(pe_t, 1), pe_f=round(pe_f, 1))
     if pe_t and pe_t > 30:
-        contra.append(f"Valoracion exigente (PER actual {pe_t:.1f}): caro respecto a beneficios.")
+        add("contra", "pe_high", pe=round(pe_t, 1))
     if pb and pb > 10:
-        contra.append(f"Precio muy por encima de su valor contable (P/B {pb:.1f}).")
+        add("contra", "pb_high", pb=round(pb, 1))
     if dy and dy > 3:
-        favor.append(f"Dividendo atractivo ({dy:.1f}%).")
+        add("favor", "div_attractive", dy=round(dy, 1))
 
-    # --- Consenso de analistas ---
+    # Consenso
     if upside is not None and n_an:
         if upside > 10:
-            favor.append(f"Cotiza un {upside:.0f}% por debajo del precio objetivo medio de {n_an} analistas.")
+            add("favor", "below_target", upside=round(upside), n=n_an)
         elif upside < -5:
-            contra.append(f"Cotiza un {abs(upside):.0f}% por encima del objetivo medio de {n_an} analistas.")
+            add("contra", "above_target", upside=round(abs(upside)), n=n_an)
         else:
-            neutral.append(f"Precio en linea con el objetivo de consenso ({n_an} analistas).")
+            add("neutral", "inline_target", n=n_an)
     if rec in ("buy", "strong_buy"):
-        favor.append(f"Recomendacion de consenso: {rec.replace('_',' ')}.")
+        add("favor", "rec_buy", rec=rec.replace("_", " "))
     elif rec in ("sell", "underperform", "strong_sell"):
-        contra.append(f"Recomendacion de consenso: {rec.replace('_',' ')}.")
+        add("contra", "rec_sell", rec=rec.replace("_", " "))
     if not n_an:
-        contra.append("Sin cobertura de analistas: menos informacion publica, mayor incertidumbre.")
+        add("contra", "no_coverage")
 
-    # --- Momentum / rango ---
+    # Momentum / rango
     if metrics.pct_from_hi is not None:
         if metrics.pct_from_hi > -3:
-            neutral.append(f"Cerca de maximos de 52 semanas ({metrics.pct_from_hi:+.0f}%).")
+            add("neutral", "near_high", pct=round(metrics.pct_from_hi))
         elif metrics.pct_from_hi < -30:
-            neutral.append(f"Lejos de maximos de 52 semanas ({metrics.pct_from_hi:+.0f}%): caida fuerte previa.")
+            add("neutral", "far_high", pct=round(metrics.pct_from_hi))
     if metrics.pct_from_lo is not None and metrics.pct_from_lo < 10:
-        neutral.append(f"Cerca de minimos de 52 semanas ({metrics.pct_from_lo:+.0f}%).")
+        add("neutral", "near_low", pct=round(metrics.pct_from_lo))
 
-    # --- Riesgo ---
+    # Riesgo
     if metrics.sharpe is not None and metrics.sharpe > 1:
-        favor.append(f"Buena rentabilidad ajustada al riesgo (Sharpe {metrics.sharpe:.2f}).")
+        add("favor", "good_sharpe", sharpe=round(metrics.sharpe, 2))
     if metrics.annual_vol_pct is not None and metrics.annual_vol_pct > 35:
-        contra.append(f"Alta volatilidad ({metrics.annual_vol_pct:.0f}% anual): movimientos bruscos.")
+        add("contra", "high_vol", vol=round(metrics.annual_vol_pct))
     if metrics.max_drawdown_pct is not None and metrics.max_drawdown_pct < -40:
-        contra.append(f"Ha sufrido caidas severas (drawdown maximo {metrics.max_drawdown_pct:.0f}%).")
+        add("contra", "severe_dd", dd=round(metrics.max_drawdown_pct))
     if metrics.avg_daily_turnover is not None and metrics.avg_daily_turnover < 1e6:
-        contra.append("Baja liquidez: dificil entrar/salir con volumen sin mover el precio.")
+        add("contra", "low_liq")
 
-    return favor, contra, neutral
+    return out
