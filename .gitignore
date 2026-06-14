@@ -1,0 +1,16 @@
+# Salidas generadas
+*.html
+!ejemplo_*.html
+
+# Secretos
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+
+# SO
+.DS_Store
